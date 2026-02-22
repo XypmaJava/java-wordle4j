@@ -1,6 +1,7 @@
 package ru.yandex.practicum;
 
 import java.util.*;
+import java.util.stream.Collectors;
 
 /**
  * Класс словаря.
@@ -10,8 +11,14 @@ public class WordleDictionary {
 
     private final List<String> words;
 
+    private static final int WORD_LENGTH = 5;
+
     public WordleDictionary(List<String> words) {
-        this.words = new ArrayList<>(words);
+        if (words == null || words.isEmpty()) {
+            throw new IllegalArgumentException("Словарь пуст");
+        }
+
+        this.words = words.stream().map(String::toLowerCase).collect(Collectors.toList());
     }
 
     public boolean contains(String word) {
@@ -32,39 +39,39 @@ public class WordleDictionary {
      * ^ — буква есть, но в другом месте
      * - — буквы нет
      */
-    public static String compareWords(String guess, String answer) {
+    public static String compareWords(String attempt, String answer) {
 
-        StringBuilder result = new StringBuilder("_____");
-        boolean[] used = new boolean[5];
+        char[] result = new char[WORD_LENGTH];
+        boolean[] used = new boolean[WORD_LENGTH];
 
         // Сначала +
-        for (int i = 0; i < 5; i++) {
-            if (guess.charAt(i) == answer.charAt(i)) {
-                result.setCharAt(i, '+');
+        for (int i = 0; i < WORD_LENGTH; i++) {
+            if (attempt.charAt(i) == answer.charAt(i)) {
+                result[i] = '+';
                 used[i] = true;
             }
         }
 
-        // Затем ^
-        for (int i = 0; i < 5; i++) {
+        // Потом ?
+        for (int i = 0; i < WORD_LENGTH; i++) {
 
-            if (result.charAt(i) == '+') continue;
+            if (result[i] == '+') continue;
 
-            char c = guess.charAt(i);
             boolean found = false;
 
-            for (int j = 0; j < 5; j++) {
-                if (!used[j] && answer.charAt(j) == c) {
+            for (int j = 0; j < WORD_LENGTH; j++) {
+                if (!used[j] && attempt.charAt(i) == answer.charAt(j)) {
+
                     found = true;
                     used[j] = true;
                     break;
                 }
             }
 
-            result.setCharAt(i, found ? '^' : '-');
+            result[i] = found ? '?' : '_';
         }
 
-        return result.toString();
+        return new String(result);
     }
 
     /**
@@ -82,5 +89,39 @@ public class WordleDictionary {
         }
 
         return filtered;
+    }
+
+    public List<String> filterCandidates(Map<String, String> history) {
+
+        List<String> candidates = new ArrayList<>();
+
+        for (String candidate : words) {
+
+            boolean fits = true;
+
+            for (Map.Entry<String, String> entry : history.entrySet()) {
+
+                String attempt = entry.getKey();
+                String expectedMask = entry.getValue();
+
+                // симулируем, что candidate — правильный ответ
+                String simulated = compareWords(attempt, candidate);
+
+                if (!simulated.equals(expectedMask)) {
+                    fits = false;
+                    break;
+                }
+            }
+
+            if (fits) {
+                candidates.add(candidate);
+            }
+        }
+
+        return candidates;
+    }
+
+    public int size() {
+        return words.size();
     }
 }
