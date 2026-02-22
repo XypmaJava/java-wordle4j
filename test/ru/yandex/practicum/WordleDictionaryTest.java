@@ -11,21 +11,24 @@ class WordleDictionaryTest {
     @Test
     void compareWordsShouldWorkCorrectly() {
 
-        String result =
-                WordleDictionary.compareWords(
-                        "гонец", "герой");
+        String result = WordleDictionary.compareWords("гонец", "герой");
 
-        assertEquals("+^-^-", result);
+        assertEquals("+?_?_", result);
     }
 
     @Test
-    void normalizeShouldReplaceYo() {
+    void compareWordsShouldHandleExactMatch() {
 
-        WordleDictionary dict =
-                new WordleDictionary(
-                        List.of("ежик"));
+        String result = WordleDictionary.compareWords("герой", "герой");
 
-        assertEquals("ежик",
-                dict.normalize("ЁЖИК"));
+        assertEquals("+++++", result);
+    }
+
+    @Test
+    void normalizeShouldReplaceYoAndLowerCase() {
+
+        WordleDictionary dict = new WordleDictionary(List.of("ежик"));
+
+        assertEquals("ежик", dict.normalize("ЁЖИК"));
     }
 }

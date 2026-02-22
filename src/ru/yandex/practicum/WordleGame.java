@@ -17,46 +17,83 @@ public class WordleGame {
     private final String answer;
     private int attemptsLeft;
 
-    /**
-     * История слов и количество повторений.
-     * LinkedHashMap сохраняет порядок ввода.
-     */
-    private final LinkedHashMap<String, Integer> history = new LinkedHashMap<>();
+    private final LinkedHashMap<String, String> history = new LinkedHashMap<>();
 
     private final Set<String> usedHints = new HashSet<>();
 
     public WordleGame(WordleDictionary dictionary, PrintWriter log) {
 
+        if (dictionary == null) {
+            throw new IllegalArgumentException("Dictionary не может быть null");
+        }
+
+        if (log == null) {
+            throw new IllegalArgumentException("Log не может быть null");
+        }
+
         this.dictionary = dictionary;
         this.log = log;
+
         this.answer = dictionary.getRandomWord();
+
+        if (answer == null || answer.isBlank()) {
+            throw new GameLogicException("Словарь вернул некорректный ответ");
+        }
+
         this.attemptsLeft = MAX_ATTEMPTS;
 
-        log.println("Ответ: " + answer);
+        log.println("=== Игра создана ===");
+        log.println("Answer: " + answer);
+        log.println("Max attempts: " + MAX_ATTEMPTS);
+        log.println("Attempts left: " + attemptsLeft);
+        log.println("Dictionary size: " + dictionary.size());
+        log.println("====================");
     }
 
     public String makeMove(String word) throws InvalidWordFormatException, WordNotFoundInDictionaryException {
 
+        if (isGameOver()) {
+            throw new GameLogicException("Попытка сделать ход после окончания игры");
+        }
+
+        if (word == null || word.isBlank()) {
+            throw new InvalidWordFormatException("Слово не может быть пустым");
+        }
+
         word = dictionary.normalize(word);
+
         validate(word);
 
-        history.put(word, history.getOrDefault(word, 0) + 1);
+        // генерируем маску, используя answer
+        String mask = WordleDictionary.compareWords(word, answer);
+
+        // сохраняем именно маску, а не счётчик
+        history.put(word, mask);
 
         attemptsLeft--;
 
-        String result = WordleDictionary.compareWords(word, answer);
+        log.println("--- Ход ---");
+        log.println("Word: " + word);
+        log.println("Mask: " + mask);
+        log.println("Attempts left: " + attemptsLeft);
+        log.println("History: " + history);
+        log.println("----------------");
 
         if (word.equals(answer)) {
             attemptsLeft = 0;
         }
 
-        return result;
+        return mask;
     }
 
     private void validate(String word) throws InvalidWordFormatException, WordNotFoundInDictionaryException {
 
-        if (word.length() != 5 || !word.matches("[а-я]+")) {
-            throw new InvalidWordFormatException("Слово должно состоять из 5 русских букв");
+        if (word.length() != 5) {
+            throw new InvalidWordFormatException("Слово должно состоять из 5 букв");
+        }
+
+        if (!word.matches("[а-я]+")) {
+            throw new InvalidWordFormatException("Слово должно содержать только русские буквы");
         }
 
         if (!dictionary.contains(word)) {
@@ -66,7 +103,12 @@ public class WordleGame {
 
     public String getHint() {
 
-        List<String> candidates = dictionary.filterCandidates(history, answer);
+        if (isGameOver()) {
+            throw new GameLogicException("Нельзя запрашивать подсказку после окончания игры");
+        }
+
+        // фильтрация ТОЛЬКО по истории (без answer!)
+        List<String> candidates = dictionary.filterCandidates(history);
 
         candidates.removeIf(usedHints::contains);
 
@@ -77,6 +119,13 @@ public class WordleGame {
         String hint = candidates.get(new Random().nextInt(candidates.size()));
 
         usedHints.add(hint);
+
+        log.println("--- Подсказка ---");
+        log.println("Candidates count: " + candidates.size());
+        log.println("Used hints: " + usedHints);
+        log.println("Selected hint: " + hint);
+        log.println("-----------------");
+
         return hint;
     }
 
@@ -88,7 +137,7 @@ public class WordleGame {
         return attemptsLeft;
     }
 
-    public Map<String, Integer> getHistory() {
+    public Map<String, String> getHistory() {
         return Collections.unmodifiableMap(history);
     }
 

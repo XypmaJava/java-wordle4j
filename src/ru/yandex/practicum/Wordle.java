@@ -45,8 +45,27 @@ public class Wordle {
 
             System.out.println("Ответ: " + game.getAnswer());
 
+            log.println("=== Игра завершена ===");
+
+        } catch (DictionaryLoadException e) {
+            writeFatalError(e);
+
         } catch (Exception e) {
-            e.printStackTrace();
+            writeFatalError(e);
+        }
+    }
+
+    private static void writeFatalError(Exception e) {
+
+        try (PrintWriter log = new PrintWriter(new OutputStreamWriter(new FileOutputStream("wordle.log",
+                true),
+                StandardCharsets.UTF_8), true)) {
+
+            log.println("=== СИСТЕМНАЯ ОШИБКА ===");
+            e.printStackTrace(log);
+            log.println("========================");
+
+        } catch (IOException ignored) {
         }
     }
 }
